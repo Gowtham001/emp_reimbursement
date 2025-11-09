@@ -1,0 +1,156 @@
+<div class="container">
+  <div class="form-container">
+    <div class="form-header">
+      <h2><%= @form_title %></h2>
+    </div>
+
+    <!-- Single flash message for any server-side errors -->
+    <% if flash[:errors].present? %>
+        <div class="alert alert-danger">
+            <%= flash[:errors].join(", ") %>
+        </div>
+    <% end %>
+
+
+    <%= form_with model: @bill || Bill.new, url: bills_path, method: :post, local: true do |form| %>
+      <div class="row mb-4">
+        <div class="col-md-6">
+          <%= form.label :category, "Category", class: "form-label fw-bold" %>
+          <%= form.select :category, 
+            options_for_select(Bill.categories.keys.map { |type| [type.titleize, type] }, @bill&.category), 
+            {}, 
+            { 
+              class: "form-select #{'bg-light' if @read_only}", 
+              required: !@read_only,
+              disabled: @read_only
+            } 
+          %>
+        </div>
+        <div class="col-md-6">
+          <%= form.label :amount, "Amount", class: "form-label fw-bold" %>
+          <div class="currency-input">
+            <span class="currency-symbol">INR</span>
+            <%= form.number_field :amount, 
+              class: "form-control #{'bg-light' if @read_only}", 
+              placeholder: "Enter amount",
+              step: "0.01",
+              min: "0",
+              required: !@read_only,
+              readonly: @read_only,
+              disabled: @read_only %>
+          </div>
+        </div>
+      </div>
+
+       <% if @read_only %>
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <strong class="form-label">Submitted By:</strong>
+            <p class="form-control-plaintext"><%= @bill.user&.name || 'N/A' %></p>
+          </div>
+          <div class="col-md-6">
+            <strong class="form-label">Department:</strong>
+            <p class="form-control-plaintext"><%= @bill.user&.department || 'N/A' %></p>
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <strong class="form-label">Status:</strong>
+            <p class="form-control-plaintext">
+              <span class="status-<%= @bill.status.downcase %>">
+                <%= @bill.status %>
+              </span>
+            </p>
+          </div>
+          <div class="col-md-6">
+            <strong class="form-label">Submitted On:</strong>
+            <p class="form-control-plaintext">
+              <%= @bill.created_at.strftime('%d-%m-%Y') %>
+            </p>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- Action Buttons -->
+      <div class="row mt-4">
+        <div class="col-12">
+          <% if @read_only %>
+            <!-- Show view actions -->
+            <div class="d-flex gap-2 justify-content-between">
+              <div>
+                <%= link_to 'Back', bills_path, class: 'btn btn-secondary' %>
+                <% if current_user.admin? && @bill.pending? %>
+                  <%= link_to 'Approve', update_status_bill_path(@bill, status: 'approved'), 
+                      method: :patch,
+                      data: { turbo_method: :patch, turbo_confirm: 'Are you sure you want to approve this bill?' },
+                      class: 'btn btn-success' %>
+                  <%= link_to 'Reject', update_status_bill_path(@bill, status: 'rejected'), 
+                      method: :patch,
+                      data: { turbo_method: :patch, turbo_confirm: 'Are you sure you want to reject this bill?' },
+                      class: 'btn btn-danger' %>
+                <% end %>
+              </div>
+            </div>
+          <% else %>
+            <div class="d-flex gap-2">
+              <%= form.submit @form_submit_text, class: "btn btn-primary", id: "submit-btn" %>
+              <%= link_to 'Cancel', bills_path, class: 'btn btn-secondary' %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<style>
+  .form-container {
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 30px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  .form-header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #0d6efd;
+  }
+  .currency-input {
+    position: relative;
+  }
+  .currency-symbol {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6c757d;
+    font-weight: 500;
+  }
+  .currency-input .form-control {
+    padding-left: 45px;
+  }
+  .status-approved {
+    color: #198754;
+    font-weight: bold;
+  }
+  .status-pending {
+    color: #fd7e14;
+    font-weight: bold;
+  }
+  .status-rejected {
+    color: #dc3545;
+    font-weight: bold;
+  }
+  .form-control-plaintext {
+    padding: 0.375rem 0;
+    margin-bottom: 0;
+    line-height: 1.5;
+    background-color: transparent;
+    border: solid transparent;
+    border-width: 1px 0;
+  }
+</style>

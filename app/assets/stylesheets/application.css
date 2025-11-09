@@ -1,0 +1,108 @@
+/*
+ * This is a manifest file that'll be compiled into application.css.
+ *
+ * With Propshaft, assets are served efficiently without preprocessing steps. You can still include
+ * application-wide styles in this file, but keep in mind that CSS precedence will follow the standard
+ * cascading order, meaning styles declared later in the document or manifest will override earlier ones,
+ * depending on specificity.
+ *
+ * Consider organizing styles into separate files for maintainability.
+ */
+.action-column {
+  width: 100px;
+  text-align: center;
+}
+.edit-icon {
+  color: #6c757d;
+  transition: color 0.2s ease;
+  cursor: pointer;
+}
+.edit-icon:hover {
+  color: #0d6efd;
+}
+.approve-icon {
+  color: #198754;
+  transition: color 0.2s ease;
+  cursor: pointer;
+}
+.approve-icon:hover {
+  color: #0d6efd;
+}
+.reject-icon {
+  color: #dc3545;
+  transition: color 0.2s ease;
+  cursor: pointer;
+}
+.reject-icon:hover {
+  color: #0d6efd;
+}
+.summary-cards {
+  margin-bottom: 2rem;
+}
+.summary-card {
+  border-left: 4px solid #0d6efd;
+  background-color: #f8f9fa;
+}
+.status-approved {
+  color: #198754;
+  font-weight: bold;
+}
+.status-pending {
+  color: #fd7e14;
+  font-weight: bold;
+}
+.status-rejected {
+  color: #dc3545;
+  font-weight: bold;
+}
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.action-column {
+  width: 80px;
+  text-align: center;
+}
+.edit-icon {
+  color: #6c757d;
+  transition: color 0.2s ease;
+  cursor: pointer;
+}
+.edit-icon:hover {
+  color: #0d6efd;
+}
+
+.form-container {
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 30px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+.form-header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #0d6efd;
+}
+.currency-input {
+    position: relative;
+}
+.currency-symbol {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6c757d;
+    font-weight: 500;
+}
+.currency-input .form-control {
+    padding-left: 45px;
+}
+.submit-btn {
+    width: 100%;
+    margin-top: 20px;
+}

@@ -1,0 +1,195 @@
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Bills</h1>
+    <div class="d-flex gap-2">
+      <%= current_user.admin? ? link_to("View Users", users_path, class: "btn btn-primary") : "" %>
+      <%= current_user.employee? ? link_to("Create New Bill", new_bill_path, class: "btn btn-primary") : "" %>
+      <%= link_to destroy_user_session_path, 
+            data: { turbo_method: :delete }, 
+            class: "btn btn-outline-danger" do %>
+        <i class="bi bi-box-arrow-right"></i> Sign Out
+      <% end %>
+    </div>
+  </div>
+
+   <% unless current_user.admin? %>
+    <div class="row summary-cards">
+      <div class="col-md-6">
+        <div class="card summary-card">
+          <div class="card-body">
+            <h5 class="card-title">Total Submitted</h5>
+            <h2 class="card-text" id="total-submitted">0</h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card summary-card">
+          <div class="card-body">
+            <h5 class="card-title">Total Approved</h5>
+            <h2 class="card-text" id="total-approved">0</h2>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <% if flash[:errors].present? %>
+      <div class="alert alert-danger">
+          <%= flash[:errors].join(", ") %>
+      </div>
+  <% end %>
+
+  <div class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table id="billsTable" class="table table-striped table-hover" style="width:100%">
+          <thead class="table-dark">
+            <tr>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Date of Submission</th>
+              <% if current_user.admin? %>
+                <th>Submitted By</th>
+                <th>Department</th>
+              <% end %>
+              <th>Status</th>
+              <% if current_user.admin? %>
+                <th class="action-column">Actions</th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var isAdmin = <%= current_user.admin?.to_json || false %>;
+
+  $(document).ready(function() {
+    initializeBillsTable();
+  });
+
+  function initializeBillsTable() {
+    const columns = [
+      { 
+        data: 'type', 
+        orderable: true,
+        render: data => data || 'N/A'
+      },
+      { 
+        data: 'amount', 
+        orderable: true,
+        render: (data, type) => type === 'display' && data 
+          ? '₹' + parseFloat(data).toLocaleString() 
+          : data
+      },
+      { 
+        data: 'created_at', 
+        orderable: true,
+        render: (data, type) => {
+          if (type === 'display' && data) {
+            const date = new Date(data);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}-${month}-${year}`;
+          }
+          return data;
+        }
+      }
+    ];
+
+    if (isAdmin) {
+      columns.push(
+        { data: 'user_name', orderable: false, render: d => d || 'N/A' },
+        { data: 'department', orderable: false, render: d => d || 'N/A' }
+      );
+    }
+
+    columns.push({
+      data: 'status', 
+      orderable: true,
+      render: (data, type) => {
+        if (type === 'display' && data) {
+          const statusClass = `status-${data.toLowerCase()}`;
+          return `<span class="${statusClass}">${data}</span>`;
+        }
+        return data;
+        
+      }
+    });
+
+    if (isAdmin) {
+      columns.push({
+        data: 'id', 
+        orderable: false,
+        className: 'action-column',
+        render: (data, type, row) => {
+          return `
+            <div class="action-buttons">
+              <i class="bi bi-eye-fill edit-icon" 
+                  data-bill-id="${data}" 
+                  title="View Bill"
+                  style="font-size: 1.2rem;"></i>
+            </div>
+          `;
+        }
+      });
+    }
+
+    table = $('#billsTable').DataTable({
+      processing: true,
+      serverSide: true,
+      dom: 'rtp',
+      ajax: {
+        url: '<%= fetch_bills_bills_path %>',
+        type: 'GET',
+        data: function(d) {
+          const orderParams = {};
+          if (d.order && d.order.length > 0) {
+            d.order.forEach(function(order, index) {
+              orderParams['order[' + index + '][column]'] = order.column;
+              orderParams['order[' + index + '][dir]'] = order.dir;
+            });
+          }
+
+          return Object.assign({
+            draw: d.draw,
+            page: d.start / d.length + 1,
+            per_page: d.length,
+            text: $('#searchInput').val(),
+            is_admin: isAdmin
+          }, orderParams);
+        },
+        dataSrc: function(json) {
+          // Update summary cards
+          if (json.total_submitted !== undefined) {
+            $('#total-submitted').text('₹' + parseFloat(json.total_submitted).toLocaleString('en-IN'));
+          }
+          if (json.total_approved !== undefined) {
+            $('#total-approved').text('₹' + parseFloat(json.total_approved).toLocaleString('en-IN'));
+          }
+          return json.data;
+        }
+      },
+      columns: columns,
+      pageLength: 15,
+      lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+      order: [[2, 'desc']],
+      language: {
+        processing: "Loading bills...",
+        emptyTable: "No bills found",
+        zeroRecords: "No matching bills found"
+      }
+    });
+
+    $('#billsTable').on('click', '.edit-icon', function(e) {
+      e.stopPropagation();
+      const billId = $(this).data('bill-id');
+      if (billId) window.location.href = `<%= bills_path %>/${billId}`;
+    });
+  }
+</script>

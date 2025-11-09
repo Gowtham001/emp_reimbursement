@@ -1,0 +1,134 @@
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Users</h1>
+    <div class="d-flex gap-2">
+      <%= link_to "View Bills", bills_path, class: "btn btn-primary" %>
+      <%= link_to "Create New User", new_user_path, class: "btn btn-primary" %>
+      <%= link_to destroy_user_session_path, 
+            data: { turbo_method: :delete }, 
+            class: "btn btn-outline-danger" do %>
+        <i class="bi bi-box-arrow-right"></i> Sign Out
+      <% end %>
+    </div>
+  </div>
+
+  <% puts "====================" + flash[:errors].to_s %>
+
+  <!-- Single flash message for any server-side errors -->
+  <% if flash[:errors].present? %>
+      <div class="alert alert-danger">
+          <%= flash[:errors].join(", ") %>
+      </div>
+  <% end %>
+
+  <div class="card">
+    <div class="card-body">
+      <div class="mb-3">
+        <label for="searchInput" class="form-label">Search Users</label>
+        <input type="text" class="form-control" id="searchInput" placeholder="Search by name or email...">
+      </div>
+      
+      <div class="table-responsive">
+        <table id="usersTable" class="table table-striped table-hover" style="width:100%">
+          <thead class="table-dark">
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Department</th>
+              <th>Designation</th>
+              <th class="action-column">Edit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Data will be loaded via AJAX -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+$(document).ready(function() {
+  initializeDataTable();
+});
+
+function initializeDataTable() {
+  let table;
+  let searchTimeout;
+
+  table = $('#usersTable').DataTable({
+    processing: true,
+    serverSide: true,
+    dom: 'rtp',
+    ajax: {
+      url: '<%= fetch_users_users_path %>',
+      type: 'GET',
+      data: function(d) {
+        var orderParams = {};
+        if (d.order && d.order.length > 0) {
+          d.order.forEach(function(order, index) {
+            orderParams['order[' + index + '][column]'] = order.column;
+            orderParams['order[' + index + '][dir]'] = order.dir;
+          });
+        }
+        
+        return Object.assign({
+          draw: d.draw,
+          page: d.start / d.length + 1,
+          per_page: d.length,
+          text: $('#searchInput').val(),
+        }, orderParams);
+      },
+      dataSrc: function(json) {
+        return json.data;
+      }
+    },
+    columns: [
+      { data: 'name', orderable: true },
+      { data: 'email', orderable: true },
+      { data: 'department', orderable: true },
+      { data: 'designation', orderable: true },
+      { 
+        data: 'id',
+        orderable: false,
+        className: 'action-column',
+        render: function(data, type, row) {
+          return `
+            <i class="bi bi-pencil-square edit-icon" 
+               data-user-id="${row.id}" 
+               title="Edit User"
+               style="font-size: 1.2rem;"></i>
+          `;
+        }
+      }
+    ],
+    pageLength: 15,
+    lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+    order: [[0, 'asc']],
+    language: {
+      processing: "Loading users...",
+      emptyTable: "No users found",
+      zeroRecords: "No matching users found"
+    }
+  });
+
+  // handle edit click
+  $('#usersTable').on('click', '.edit-icon', function(e) {
+    e.stopPropagation();
+    const userId = $(this).data('user-id');
+    if (userId) {
+      window.location.href = '<%= users_path %>/' + userId;
+    }
+  });
+
+  // debounce search
+  $('#searchInput').on('keyup', function() {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(function() {
+      table.ajax.reload();
+    }, 500);
+  });
+}
+
+</script>
